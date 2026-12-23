@@ -3,76 +3,132 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>5600 FOLLOWERS</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:Arial;background:#f8f5ff;color:#252039}
-header{background:linear-gradient(120deg,#7600ed,#d000ed);color:white;padding:35px 20px;text-align:center;border-radius:0 0 28px 28px}
-h1{font-size:30px;margin:10px}
-.card{background:white;margin:18px;padding:20px;border-radius:18px;box-shadow:0 4px 16px #ddd}
-input{width:100%;padding:15px;margin:9px 0;border:1px solid #ddd;border-radius:10px;font-size:16px}
-button{background:linear-gradient(90deg,#7100ed,#d000ed);color:white;border:0;padding:14px;border-radius:12px;width:100%;font-size:17px;margin-top:10px}
-nav{display:flex;gap:8px;padding:10px}
-nav button{font-size:13px}
+body{margin:0;background:#100b20;color:white;font-family:Arial}
+header{text-align:center;padding:30px 15px;background:linear-gradient(130deg,#6900d9,#bd19e9);border-radius:0 0 28px 28px}
+header h1{font-size:29px;margin:5px}
+.card{background:#201735;border:1px solid #493168;margin:18px;padding:20px;border-radius:18px}
+input{width:100%;padding:15px;margin:8px 0;border:1px solid #60447c;border-radius:10px;background:#140e22;color:white;font-size:16px}
+button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;background:linear-gradient(90deg,#8200ed,#d000d9);color:white;font-size:16px;font-weight:bold}
+.secondary{background:#493168}
 .hidden{display:none}
+.balance{display:flex;gap:10px}
+.balance div{flex:1;background:#36204f;padding:18px;border-radius:12px;text-align:center}
+nav{display:flex;gap:6px;padding:10px}
+nav button{font-size:13px;padding:12px 5px}
+small{color:#c8afd9}
 </style>
 </head>
 <body>
 <header>
 <h1>5600 FOLLOWERS</h1>
-<p>Your Social Media Dashboard</p>
+<p>YOUR SOCIAL DASHBOARD</p>
 </header>
-<section class="card" id="login">
-<h2>Welcome Back</h2>
-<input id="username" placeholder="Enter Username">
+
+<section id="auth" class="card">
+<h2 id="heading">Welcome Back</h2>
+<input id="username" placeholder="Enter User ID">
 <input id="password" type="password" placeholder="Enter Password">
-<button onclick="login()">Login</button>
-<button onclick="register()">Create New Account</button>
-<p id="msg"></p>
+<div id="mobileBox" class="hidden">
+<input id="mobile" type="tel" placeholder="Mobile Number">
+</div>
+<button onclick="login()">LOGIN</button>
+<button class="secondary" onclick="register()">CREATE ACCOUNT</button>
+<p id="message"></p>
+<small>Use your own 5600 FOLLOWERS account.</small>
 </section>
-<section class="hidden" id="dashboard">
+
+<section id="dashboard" class="hidden">
 <div class="card">
-<h2>Welcome <span id="user"></span></h2>
-<h3>🪙 Coins: <span id="coins">0</span></h3>
-<h3>💎 Diamonds: 0</h3>
+<h2>Welcome, <span id="welcome"></span></h2>
+<div class="balance">
+<div>🪙<h2 id="coins">0</h2><small>COINS</small></div>
+<div>💎<h2>0</h2><small>DIAMONDS</small></div>
+</div>
 </div>
 <nav>
-<button onclick="show('home')">Home</button>
-<button onclick="show('tasks')">Tasks</button>
-<button onclick="show('wallet')">Wallet</button>
+<button onclick="page('home')">HOME</button>
+<button onclick="page('tasks')">TASKS</button>
+<button onclick="page('wallet')">WALLET</button>
 </nav>
-<div class="card" id="home"><h2>5600 FOLLOWERS</h2><p>Your account dashboard.</p></div>
-<div class="card hidden" id="tasks"><h2>Tasks</h2><p>Tasks will be added after backend setup.</p></div>
-<div class="card hidden" id="wallet"><h2>Wallet</h2><p>Your coin balance.</p></div>
-<button onclick="logout()">Logout</button>
+<div class="card" id="home">
+<h2>5600 FOLLOWERS</h2>
+<p>Your account dashboard is ready.</p>
+</div>
+<div class="card hidden" id="tasks">
+<h2>Available Tasks</h2>
+<p>Tasks will be added after backend development.</p>
+</div>
+<div class="card hidden" id="wallet">
+<h2>My Wallet</h2>
+<p>Coins: <span id="walletCoins">0</span></p>
+</div>
+<div class="card">
+<button class="secondary" onclick="logout()">LOGOUT</button>
+</div>
 </section>
+
 <script>
-function register(){
-let u=username.value.trim(),p=password.value;
-if(!u||!p){msg.innerText="Enter username and password";return}
-if(localStorage.getItem("user_"+u)){msg.innerText="Username already exists";return}
-localStorage.setItem("user_"+u,p);
-msg.innerText="Account created. Now login.";
+const API="https://five600-followers-fqq0.onrender.com";
+
+async function request(path,data){
+ const r=await fetch(API+path,{
+  method:"POST",
+  headers:{"Content-Type":"application/json"},
+  body:JSON.stringify(data)
+ });
+ const result=await r.json();
+ if(!r.ok)throw new Error(result.message||"Request failed");
+ return result;
 }
-function login(){
-let u=username.value.trim(),p=password.value;
-if(localStorage.getItem("user_"+u)!==p){msg.innerText="Invalid login";return}
-localStorage.setItem("session",u);
-openDashboard(u);
+
+async function login(){
+ const u=document.getElementById("username").value.trim();
+ const p=document.getElementById("password").value;
+ const msg=document.getElementById("message");
+ if(!u||!p){msg.innerText="Enter User ID and Password";return}
+ msg.innerText="Connecting...";
+ try{
+  const data=await request("/login",{username:u,password:p});
+  showDashboard(data);
+ }catch(e){msg.innerText=e.message}
 }
-function openDashboard(u){
-loginSection=document.getElementById("login");
-loginSection.classList.add("hidden");
-dashboard.classList.remove("hidden");
-user.innerText=u;
+
+async function register(){
+ const u=document.getElementById("username").value.trim();
+ const p=document.getElementById("password").value;
+ const m=document.getElementById("mobile").value.trim();
+ const msg=document.getElementById("message");
+ if(!u||!p||!m){ 
+  document.getElementById("mobileBox").classList.remove("hidden");
+  msg.innerText="Enter User ID, Password and Mobile Number";
+  return;
+ }
+ msg.innerText="Creating account...";
+ try{
+  const data=await request("/register",{username:u,password:p,mobile:m});
+  msg.innerText=data.message+". Now login.";
+ }catch(e){msg.innerText=e.message}
 }
-function show(id){
-["home","tasks","wallet"].forEach(x=>document.getElementById(x).classList.toggle("hidden",x!==id));
+
+function showDashboard(data){
+ document.getElementById("auth").classList.add("hidden");
+ document.getElementById("dashboard").classList.remove("hidden");
+ document.getElementById("welcome").innerText=data.username;
+ document.getElementById("coins").innerText=data.coins||0;
+ document.getElementById("walletCoins").innerText=data.coins||0;
+}
+function page(id){
+ ["home","tasks","wallet"].forEach(x=>{
+  document.getElementById(x).classList.toggle("hidden",x!==id);
+ });
 }
 function logout(){
-localStorage.removeItem("session");
-location.reload();
+ document.getElementById("dashboard").classList.add("hidden");
+ document.getElementById("auth").classList.remove("hidden");
 }
 </script>
 </body>
